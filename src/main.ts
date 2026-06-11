@@ -11,6 +11,8 @@ import {
   Notification,
 } from 'electron';
 import path from 'path';
+import fs from 'fs';
+import os from 'os';
 import {
   getHotkey,
   setHotkey,
@@ -140,7 +142,25 @@ function openSettings(): void {
 // --- App lifecycle ---
 
 app.whenReady().then(() => {
-  app.setLoginItemSettings({ openAtLogin: true, path: process.execPath, args: [path.resolve(__dirname, '..')] });
+  const autostartDir = path.join(os.homedir(), '.config', 'autostart');
+  const autostartFile = path.join(autostartDir, 'iris.desktop');
+  const desktopEntry = [
+    '[Desktop Entry]',
+    'Type=Application',
+    'Name=Iris',
+    `Exec=${process.execPath}`,
+    'Hidden=false',
+    'NoDisplay=false',
+    'X-GNOME-Autostart-enabled=true',
+    '',
+  ].join('\n');
+  try {
+    fs.mkdirSync(autostartDir, { recursive: true });
+    fs.writeFileSync(autostartFile, desktopEntry);
+  } catch (err) {
+    console.error('autostart: failed to write .desktop file:', err);
+  }
+
   if (app.dock) app.dock.hide();
 
   tray = new Tray(nativeImage.createFromPath(getIconPath(false)));

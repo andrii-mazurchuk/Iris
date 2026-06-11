@@ -1,7 +1,7 @@
 {
   "name": "iris",
   "version": "1.0.0",
-  "description": "Windows tray app that keeps your PC awake when you need it",
+  "description": "Linux tray app that keeps your PC awake when you need it",
   "author": "Andrey Mazurchuk",
   "repository": {
     "type": "git",
@@ -15,7 +15,7 @@
     "start": "bun run build && electron .",
     "dev": "tsc --watch",
     "gen:ico": "node scripts/gen-ico.js",
-    "dist:win": "bun run build && electron-builder --win --x64"
+    "dist:linux": "bun run build && electron-builder --linux --x64"
   },
   "build": {
     "appId": "com.iris.app",
@@ -28,13 +28,10 @@
       "assets/**/*",
       "package.json"
     ],
-    "win": {
-      "target": "nsis",
-      "icon": "assets/icon.ico"
-    },
-    "nsis": {
-      "oneClick": true,
-      "perMachine": false
+    "linux": {
+      "target": "AppImage",
+      "icon": "assets/icon.png",
+      "category": "Utility"
     }
   },
   "devDependencies": {
