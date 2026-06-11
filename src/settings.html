@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iris — Settings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1e1e1e;
+      color: #e0e0e0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      gap: 16px;
+      padding: 24px;
+    }
+    .section { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+    h2 { font-size: 12px; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: 1px; }
+    .hotkey-box {
+      width: 100%;
+      background: #2a2a2a;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 15px;
+      color: #fff;
+      text-align: center;
+      cursor: pointer;
+      outline: none;
+      user-select: none;
+    }
+    .hotkey-box.listening {
+      border-color: #5b9cf6;
+      color: #5b9cf6;
+    }
+    .hint { font-size: 11px; color: #666; text-align: center; }
+    .divider { width: 100%; height: 1px; background: #2e2e2e; }
+    .reminder-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .reminder-row label { font-size: 13px; color: #bbb; flex: 1; }
+    .reminder-row input[type="number"] {
+      width: 64px;
+      background: #2a2a2a;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: #fff;
+      font-family: inherit;
+      outline: none;
+      text-align: center;
+    }
+    .reminder-row input[type="number"]:focus { border-color: #5b9cf6; }
+    .reminder-row span { font-size: 13px; color: #666; }
+    .reminder-row input[type="checkbox"] { accent-color: #5b9cf6; width: 15px; height: 15px; cursor: pointer; }
+    .actions { display: flex; gap: 8px; width: 100%; }
+    button {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    #saveBtn { background: #5b9cf6; color: #fff; }
+    #saveBtn:hover { background: #4a8de5; }
+    #clearHotkeyBtn { background: #3a3a3a; color: #aaa; }
+    #clearHotkeyBtn:hover { background: #444; }
+  </style>
+</head>
+<body>
+  <div class="section">
+    <h2>Global Hotkey</h2>
+    <div class="hotkey-box" id="hotkeyBox" tabindex="0">Click to set hotkey</div>
+    <div class="hint" id="hint">Click the box, then press your desired key combination</div>
+    <div class="actions">
+      <button id="clearHotkeyBtn">Clear Hotkey</button>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section">
+    <h2>Sleepless Reminder</h2>
+    <div class="reminder-row">
+      <label>Remind every</label>
+      <input type="number" id="intervalInput" min="1" max="480" value="30" />
+      <span>min</span>
+    </div>
+    <div class="reminder-row">
+      <label>Disable reminders</label>
+      <input type="checkbox" id="disableReminder" />
+    </div>
+  </div>
+
+  <div class="actions">
+    <button id="saveBtn">Save</button>
+  </div>
+
+  <script>
+    const box = document.getElementById('hotkeyBox');
+    const hint = document.getElementById('hint');
+    const saveBtn = document.getElementById('saveBtn');
+    const clearHotkeyBtn = document.getElementById('clearHotkeyBtn');
+    const intervalInput = document.getElementById('intervalInput');
+    const disableReminder = document.getElementById('disableReminder');
+
+    let pendingHotkey = null;
+    let listening = false;
+
+    const MODIFIER_KEYS = new Set(['Control', 'Shift', 'Alt', 'Meta']);
+
+    // Load current settings
+    window.napBridge.getHotkey().then(hotkey => {
+      if (hotkey) {
+        box.textContent = hotkey;
+        pendingHotkey = hotkey;
+      }
+    });
+
+    window.napBridge.getReminderInterval().then(interval => {
+      if (interval === null) {
+        disableReminder.checked = true;
+        intervalInput.disabled = true;
+      } else {
+        intervalInput.value = interval;
+      }
+    });
+
+    disableReminder.addEventListener('change', () => {
+      intervalInput.disabled = disableReminder.checked;
+    });
+
+    box.addEventListener('click', () => {
+      if (listening) return;
+      listening = true;
+      box.classList.add('listening');
+      box.textContent = 'Press keys...';
+      hint.textContent = 'Press your desired combination (must include a modifier key)';
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!listening) return;
+      e.preventDefault();
+
+      if (MODIFIER_KEYS.has(e.key)) return;
+
+      const parts = [];
+      if (e.ctrlKey) parts.push('CommandOrControl');
+      if (e.altKey) parts.push('Alt');
+      if (e.shiftKey) parts.push('Shift');
+      if (e.metaKey) parts.push('Super');
+
+      if (parts.length === 0) {
+        hint.textContent = 'Must include at least one modifier key (Ctrl, Alt, Shift)';
+        return;
+      }
+
+      const key = e.code.replace('Key', '').replace('Digit', '');
+      parts.push(key);
+
+      pendingHotkey = parts.join('+');
+      box.textContent = pendingHotkey;
+      box.classList.remove('listening');
+      hint.textContent = 'Click Save to apply';
+      listening = false;
+    });
+
+    saveBtn.addEventListener('click', async () => {
+      if (pendingHotkey !== null) {
+        await window.napBridge.setHotkey(pendingHotkey);
+      }
+      const reminderValue = disableReminder.checked ? null : Math.max(1, parseInt(intervalInput.value) || 30);
+      await window.napBridge.setReminderInterval(reminderValue);
+      window.napBridge.closeSettings();
+    });
+
+    clearHotkeyBtn.addEventListener('click', async () => {
+      pendingHotkey = null;
+      box.textContent = 'Click to set hotkey';
+      hint.textContent = 'Click the box, then press your desired key combination';
+      await window.napBridge.setHotkey(null);
+    });
+  </script>
+</body>
+</html>

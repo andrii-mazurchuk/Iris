@@ -1,0 +1,51 @@
+{
+  "name": "iris",
+  "version": "1.0.0",
+  "description": "Windows tray app that keeps your PC awake when you need it",
+  "author": "Andrey Mazurchuk",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/andrii-mazurchuk/Iris.git"
+  },
+  "homepage": "https://github.com/andrii-mazurchuk/Iris",
+  "productName": "Iris",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc && node -e \"require('fs').copyFileSync('src/settings.html','dist/settings.html')\"",
+    "start": "bun run build && electron .",
+    "dev": "tsc --watch",
+    "gen:ico": "node scripts/gen-ico.js",
+    "dist:win": "bun run build && electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "com.iris.app",
+    "productName": "Iris",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    }
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^20.0.0",
+    "electron": "^30.0.0",
+    "electron-builder": "^25.0.0",
+    "png-to-ico": "^2.1.8",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0"
+  }
+}
